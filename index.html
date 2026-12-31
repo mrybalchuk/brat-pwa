@@ -18,7 +18,7 @@
 <body>
   <div class="box">
     <h2>БРАТ</h2>
-    <div id="status">Режим: тест PWA (бекенд ще не підключено)</div>
+    <div id="status">Готово (API підключено)</div>
     <div id="log"></div>
     <div class="row">
       <input id="msg" placeholder="Напишіть повідомлення..." />
@@ -30,18 +30,44 @@
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js");
     }
+
+    const API_URL = "http://localhost:8080/chat";
+    const API_TOKEN = "bK9mP4xQ7vL2nR8wZ5jT1cF6hY3dS0aG";
+
     const log = document.getElementById("log");
     const msg = document.getElementById("msg");
     const status = document.getElementById("status");
     const add = (who, text) => { log.textContent += `${who}: ${text}\n\n`; };
 
-    document.getElementById("send").onclick = () => {
+    async function sendMessage() {
       const t = msg.value.trim();
       if (!t) return;
       add("Ви", t);
       msg.value = "";
-      add("Брат", "Бекенд ще не підключено. Наступний крок — API з персоною Брата.");
-    };
+      status.textContent = "Брат думає...";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${API_TOKEN}`,
+          },
+          body: JSON.stringify({ message: t }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        add("Брат", data.reply || "Порожня відповідь");
+        status.textContent = "Готово";
+      } catch (err) {
+        status.textContent = `Помилка API: ${err.message}`;
+      }
+    }
+
+    document.getElementById("send").onclick = sendMessage;
+    msg.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
 
     let recorder, chunks = [];
     document.getElementById("mic").onclick = async () => {
